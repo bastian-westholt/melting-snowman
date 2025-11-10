@@ -7,40 +7,9 @@ melt further.
 """
 
 import random
+from ascii_snowman import STAGES
 from curses.ascii import isdigit
 
-# Game constants
-REMAINING_LIVES = 2
-
-# Snowman ASCII Art stages (from full snowman to completely melted)
-STAGES = [
-    # Stage 0: Full snowman
-    """
-     ___  
-    /___\\ 
-    (o o) 
-    ( : ) 
-    ( : ) 
-    """,
-    # Stage 1: Bottom part starts melting
-    """
-     ___  
-    /___\\ 
-    (o o) 
-    ( : ) 
-    """,
-    # Stage 2: Only the head remains
-    """
-     ___  
-    /___\\ 
-    (o o) 
-    """,
-    # Stage 3: Snowman completely melted
-    """
-     ___  
-    /___\\ 
-    """
-]
 
 # List of secret words for the game
 WORDS = ["python", "git", "github", "snowman", "meltdown"]
@@ -51,12 +20,11 @@ def get_random_word():
     return random.choice(WORDS)
 
 
-def print_snowman_stage(stages, mistakes):
+def print_snowman_stage(stages, mistakes, remaining_lives):
     """Print the current snowman ASCII art based on mistakes made."""
-    global REMAINING_LIVES
     stage_index = 2
 
-    if REMAINING_LIVES < stage_index:
+    if remaining_lives < stage_index:
         print(stages[mistakes])
     else:
         print(stages[0])
@@ -67,13 +35,12 @@ def mask_secret_word(secret_word):
     return '_' * len(secret_word)
 
 
-def check_guess(secret_word, guess, current_guessed_word):
+def check_guess(secret_word, guess, current_guessed_word, remaining_lives):
     """
     Check if the guessed letter is correct and update the word display.
 
     Returns tuple of (updated_word, is_wrong_guess).
     """
-    global REMAINING_LIVES
     new_guessed_word = ''
 
     if guess in secret_word:
@@ -85,11 +52,11 @@ def check_guess(secret_word, guess, current_guessed_word):
                 new_guessed_word += current_guessed_word[i]
             else:
                 new_guessed_word += '_'
-        return new_guessed_word, is_wrong
+        return new_guessed_word, is_wrong, remaining_lives
     else:
-        REMAINING_LIVES -= 1
+        remaining_lives -= 1
         is_wrong = True
-        return current_guessed_word, is_wrong
+        return current_guessed_word, is_wrong, remaining_lives
 
 
 def play_game():
@@ -108,17 +75,18 @@ def play_game():
         guessed_word = masked_word
         already_guessed = []
         mistakes = 0
+        remaining_lives = 2
 
         # Game introduction
         print("Welcome to Snowman Meltdown!")
-        print_snowman_stage(STAGES, mistakes)
+        print_snowman_stage(STAGES, mistakes, remaining_lives)
         print(f'Word: {" ".join(char for char in masked_word)}')
         print()
 
         # Main game loop
         while '_' in guessed_word:
             try:
-                if REMAINING_LIVES >= 0:
+                if remaining_lives >= 0:
                     guess = input("Guess a letter: ").lower()
 
                     # Validate input
@@ -131,14 +99,14 @@ def play_game():
 
                     # Process valid guess
                     already_guessed.append(guess)
-                    guessed_word, is_wrong = check_guess(
-                        secret_word, guess, guessed_word
+                    guessed_word, is_wrong, remaining_lives = check_guess(
+                        secret_word, guess, guessed_word, remaining_lives
                     )
 
                     if is_wrong:
                         mistakes += 1
 
-                    print_snowman_stage(STAGES, mistakes)
+                    print_snowman_stage(STAGES, mistakes, remaining_lives)
                     print(f'Word: {" ".join(char for char in guessed_word)}\n')
 
                     # Check for win condition
@@ -154,17 +122,22 @@ def play_game():
                 print('\nOnly single characters allowed!\n')
 
         # Restart prompt
-        restart_request = input('\nYou want to play another round? (y/n): ')
+        is_invalid_input = True
+        while is_invalid_input:
+            restart_request = input('\nYou want to play another round? (y/n): ')
 
-        if restart_request == 'y':
-            print("\n" * 100)
-        elif restart_request == 'n':
-            is_restarted = False
-            print("\n" * 100)
-            print("\nThanks for playing!")
-        else:
-            print('\nOnly "y" (yes) or "n" (no) are accepted.\n')
-            continue
+            if restart_request == 'y':
+                is_invalid_input = False
+                print("\n" * 100)
+            elif restart_request == 'n':
+                is_invalid_input = False
+                is_restarted = False
+                print("\n" * 100)
+                print("\nThanks for playing!")
+            else:
+                is_invalid_input = True
+                print('\nOnly "y" (yes) or "n" (no) are accepted.\n')
+
 
 
 if __name__ == "__main__":
